@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengajuan Cuti</title>
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --success-color: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 950px;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+            letter-spacing: 1px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        #monthYearTitle {
+            font-size: 1.4rem;
+            font-weight: bold;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .day-name {
+            text-align: center;
+            font-weight: 600;
+            color: #6b7280;
+            padding: 10px 0;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .day {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            min-height: 100px;
+            border-radius: 8px;
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .day:hover {
+            background: #e0e7ff;
+            border-color: var(--primary-color);
+        }
+
+        .day-number {
+            font-weight: bold;
+            color: #374151;
+            margin-bottom: 5px;
+        }
+
+        .cuti-count {
+            font-size: 0.7rem;
+            background: #e0e7ff;
+            color: var(--primary-color);
+            padding: 2px 6px;
+            border-radius: 4px;
+            align-self: flex-start;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .cuti-list-mini {
+            font-size: 0.7rem;
+            color: #4b5563;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            background: #f3f4f6;
+            padding: 1px 4px;
+            border-radius: 3px;
+            margin-bottom: 2px;
+        }
+
+        /* Modal / Pop-up Input */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal h2 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            color: #111827;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #4b5563;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-secondary { background: #e5e7eb; color: #374151; }
+        .btn-primary { background: var(--primary-color); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-success { background: var(--success-color); color: white; }
+        .btn-success:hover { background: #059669; }
+        .btn:disabled { background: #9ca3af; cursor: not-allowed; }
+
+        .info-box {
+            margin-top: 15px;
+            padding: 12px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .info-box ul { padding-left: 15px; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>PENGAJUAN CUTI</h1>
+    
+    <div class="calendar-header">
+        <span id="monthYearTitle">Juni 2026</span>
+        <button class="btn btn-success" onclick="exportKeExcel()">
+            ?? Export Data ke Excel
+        </button>
+    </div>
+
+    <div class="calendar-grid">
+        <div class="day-name">Minggu</div>
+        <div class="day-name">Senin</div>
+        <div class="day-name">Selasa</div>
+        <div class="day-name">Rabu</div>
+        <div class="day-name">Kamis</div>
+        <div class="day-name">Jumat</div>
+        <div class="day-name">Sabtu</div>
+
+        <div class="calendar-grid" id="calendarDays" style="display: contents;"></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <h2 id="modalTitle">Ajukan Cuti</h2>
+        <form id="cutiForm">
+            <div class="form-group">
+                <label for="nama">Nama Karyawan</label>
+                <input type="text" id="nama" required placeholder="Masukkan nama lengkap">
+            </div>
+            <div class="form-group">
+                <label for="alasan">Alasan Cuti</label>
+                <textarea id="alasan" rows="3" required placeholder="Contoh: Acara keluarga, sakit, dll"></textarea>
+            </div>
+            
+            <div class="info-box">
+                <strong>Daftar Cuti Hari Ini (Maks 4):</strong>
+                <ul id="currentCutiList"></ul>
+            </div>
+
+            <div class="modal-buttons">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Batal</button>
+                <button type="submit" class="btn btn-primary" id="submitBtn">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Memakai localStorage supaya data tersimpan aman di browser
+    let databaseCuti = JSON.parse(localStorage.getItem('databaseCuti')) || {};
+    let selectedDate = null;
+
+    // Setting kalender aktif (Juni 2026)
+    const TAHUN = 2026;
+    const BULAN = 5; // Urutan ke-5 (0 = Januari, 5 = Juni)
+    const NAMA_BULAN = "Juni 2026";
+
+    document.getElementById('monthYearTitle').innerText = NAMA_BULAN;
+
+    function renderCalendar() {
+        const container = document.getElementById('calendarDays');
+        container.innerHTML = '';
+
+        const firstDayIndex = new Date(TAHUN, BULAN, 1).getDay();
+        const totalDays = new Date(TAHUN, BULAN + 1, 0).getDate();
+
+        for (let i = 0; i < firstDayIndex; i++) {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.style.visibility = 'hidden';
+            container.appendChild(emptyDiv);
+        }
+
+        for (let day = 1; day <= totalDays; day++) {
+            const dayDiv = document.createElement('div');
+            dayDiv.className = 'day';
+            dayDiv.onclick = () => openModal(day);
+
+            const dayNum = document.createElement('span');
+            dayNum.className = 'day-number';
+            dayNum.innerText = day;
+            dayDiv.appendChild(dayNum);
+
+            const dateKey = `${TAHUN}-${String(BULAN + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const listCuti = databaseCuti[dateKey] || [];
+
+            if (listCuti.length > 0) {
+                const countBadge = document.createElement('span');
+                countBadge.className = 'cuti-count';
+                countBadge.innerText = `${listCuti.length}/4 Cuti`;
+                
+                if(listCuti.length >= 4) {
+                    countBadge.style.background = '#fee2e2';
+                    countBadge.style.color = '#ef4444';
+                }
+                dayDiv.appendChild(countBadge);
+
+                listCuti.forEach(item => {
+                    const nameTag = document.createElement('div');
+                    nameTag.className = 'cuti-list-mini';
+                    nameTag.innerText = `• ${item.nama}`;
+                    dayDiv.appendChild(nameTag);
+                });
+            }
+
+            container.appendChild(dayDiv);
+        }
+    }
+
+    function openModal(day) {
+        const formattedDay = String(day).padStart(2, '0');
+        selectedDate = `${TAHUN}-${String(BULAN + 1).padStart(2, '0')}-${formattedDay}`;
+        
+        document.getElementById('modalTitle').innerText = `Form Cuti - Tanggal ${formattedDay} ${NAMA_BULAN.split(' ')[0]}`;
+        document.getElementById('modalOverlay').classList.add('active');
+        document.getElementById('cutiForm').reset();
+        
+        updateModalInfo();
+    }
+
+    function closeModal() {
+        document.getElementById('modalOverlay').classList.remove('active');
+    }
+
+    function updateModalInfo() {
+        const listContainer = document.getElementById('currentCutiList');
+        listContainer.innerHTML = '';
+        
+        const listCuti = databaseCuti[selectedDate] || [];
+        const submitBtn = document.getElementById('submitBtn');
+
+        if (listCuti.length === 0) {
+            listContainer.innerHTML = '<li>Belum ada pendaftar.</li>';
+        } else {
+            listCuti.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = `<strong>${item.nama}</strong>: <em>${item.alasan}</em>`;
+                listContainer.appendChild(li);
+            });
+        }
+
+        if (listCuti.length >= 4) {
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Kuota Penuh (Maks 4)";
+        } else {
+            submitBtn.disabled = false;
+            submitBtn.innerText = "Simpan";
+        }
+    }
+
+    function isNamaSudahCutiBulanIni(namaInput) {
+        const namaClean = namaInput.trim().toLowerCase();
+        for (const dateKey in databaseCuti) {
+            const listCuti = databaseCuti[dateKey];
+            if (listCuti.some(item => item.nama.trim().toLowerCase() === namaClean)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    document.getElementById('cutiForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const nama = document.getElementById('nama').value.trim();
+        const alasan = document.getElementById('alasan').value.trim();
+
+        if (!databaseCuti[selectedDate]) databaseCuti[selectedDate] = [];
+
+        // Validasi 1: Maksimal 4 orang per hari
+        if (databaseCuti[selectedDate].length >= 4) {
+            alert('Maaf, kuota cuti tanggal ini sudah penuh!');
+            return;
+        }
+
+        // Validasi 2: Hanya bisa input 1 kali dalam sebulan
+        if (isNamaSudahCutiBulanIni(nama)) {
+            alert(`Karyawan dengan nama "${nama}" sudah terdaftar mengambil cuti di bulan ini!`);
+            return;
+        }
+
+        databaseCuti[selectedDate].push({ nama, alasan });
+        localStorage.setItem('databaseCuti', JSON.stringify(databaseCuti));
+
+        renderCalendar();
+        closeModal();
+        alert('Pengajuan cuti berhasil disimpan!');
+    });
+
+    // Fungsi Utama Ekspor Data ke Excel (.csv kompatibel penuh dengan Excel)
+    function exportKeExcel() {
+        let barisData = [["No", "Tanggal Cuti", "Nama Karyawan", "Alasan Cuti"]];
+        let nomor = 1;
+
+        // Mengurutkan tanggal agar rapi di Excel
+        const tanggalUrut = Object.keys(databaseCuti).sort();
+
+        tanggalUrut.forEach(tanggal => {
+            databaseCuti[tanggal].forEach(item => {
+                barisData.push([
+                    nomor++,
+                    tanggal,
+                    `"${item.nama.replace(/"/g, '""')}"`,
+                    `"${item.alasan.replace(/"/g, '""')}"`
+                ]);
+            });
+        });
+
+        if (barisData.length === 1) {
+            alert("Belum ada data pengajuan cuti yang disimpan untuk diexport!");
+            return;
+        }
+
+        // Memakai BOM UTF-8 agar Excel membaca karakter spesial/huruf dengan benar
+        let csvContent = "\uFEFF" + barisData.map(e => e.join(",")).join("\n");
+        
+        let blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        let link = document.createElement("a");
+        let url = URL.createObjectURL(blob);
+        
+        link.setAttribute("href", url);
+        link.setAttribute("download", `Rekap_Pengajuan_Cuti_${NAMA_BULAN.replace(' ', '_')}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    renderCalendar();
+</script>
+
+</body>
+</html>
